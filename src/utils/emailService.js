@@ -114,16 +114,45 @@ const sendRoleUpdateEmail = async ({
       </div>
     `;
 
+    const textContent = `WorkSphere Notification:
+Hello ${recipientName},
+
+${
+  isInvite
+    ? `${assignedBy} has added you to the workspace "${workspaceName}" as ${newRole}.`
+    : `${assignedBy} has updated your role in workspace "${workspaceName}" from ${oldRole || 'Member'} to ${newRole}.`
+}
+
+Workspace: ${workspaceName}
+Assigned Role: ${newRole}
+Assigned By: ${assignedBy}
+
+Open WorkSphere: ${clientUrl}
+
+---
+This notification was sent regarding your WorkSphere account.
+WorkSphere Platform: ${clientUrl}`;
+
     if (!transporter) {
       console.log(`[Email Service Simulation] Mail to: ${to} | Subject: "${subject}" | (Add EMAIL_USER & EMAIL_PASS in Vercel to send via Gmail SMTP)`);
       return { simulated: true, to, subject };
     }
 
+    const senderEmail = process.env.EMAIL_USER || process.env.GMAIL_USER;
+
     const info = await transporter.sendMail({
-      from: `"WorkSphere" <${process.env.EMAIL_USER || process.env.GMAIL_USER}>`,
+      from: `"WorkSphere Team" <${senderEmail}>`,
       to,
+      replyTo: senderEmail,
       subject,
+      text: textContent,
       html: htmlContent,
+      headers: {
+        'X-Priority': '1',
+        'X-MSMail-Priority': 'High',
+        'Importance': 'high',
+        'X-Mailer': 'WorkSphere Platform Mailer v1.0',
+      },
     });
 
     console.log(`[Email Service] Role email sent to ${to}: ${info.messageId}`);
