@@ -9,7 +9,8 @@ const { generateToken } = require('../utils/token');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 const { createNotification } = require('../utils/activityLogger');
 
-const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '641979311636-6ct115kmk2tngees7i3q89jnijsvs7nq.apps.googleusercontent.com';
+const client = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 // @desc    Register a new user
 // @route   POST /api/v1/auth/register
@@ -231,9 +232,10 @@ const googleLogin = async (req, res, next) => {
       return errorResponse(res, 400, 'Google credential token is required');
     }
 
+    const targetAudience = process.env.GOOGLE_CLIENT_ID || '641979311636-6ct115kmk2tngees7i3q89jnijsvs7nq.apps.googleusercontent.com';
     const ticket = await client.verifyIdToken({
       idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
+      audience: targetAudience,
     });
     const payload = ticket.getPayload();
     const { email, name, picture } = payload;
