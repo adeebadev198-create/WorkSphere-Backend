@@ -1,11 +1,18 @@
 const mongoose = require('mongoose');
 
+let cachedConnection = null;
+
 const connectDB = async () => {
+  if (mongoose.connection.readyState === 1 && cachedConnection) {
+    return cachedConnection;
+  }
+
   try {
     const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/worksphere';
     const conn = await mongoose.connect(mongoUri, {
       serverSelectionTimeoutMS: 5000,
     });
+    cachedConnection = conn;
     console.log(` MongoDB Connected: ${conn.connection.host}`);
     return conn;
   } catch (error) {
