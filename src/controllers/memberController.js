@@ -6,6 +6,7 @@ const WorkspaceInvitation = require('../models/WorkspaceInvitation');
 const Task = require('../models/Task');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 const { logActivity, createNotification } = require('../utils/activityLogger');
+const { sendRoleUpdateEmail } = require('../utils/emailService');
 
 // @desc    Get all members of workspace
 // @route   GET /api/v1/workspaces/:workspaceId/members
@@ -104,6 +105,16 @@ const inviteMember = async (req, res, next) => {
           entityId: req.workspace._id,
         },
       });
+
+      // Send email to member on their registered Gmail address
+      sendRoleUpdateEmail({
+        to: existingUser.email,
+        recipientName: existingUser.fullName,
+        workspaceName: req.workspace.name,
+        newRole: role,
+        assignedBy: req.user.fullName,
+        isInvite: true,
+      }).catch((err) => console.error('Failed to send invite email:', err));
 
       return successResponse(res, 201, 'Member added to workspace successfully', {
         user: existingUser,
@@ -299,6 +310,22 @@ const updateMemberRole = async (req, res, next) => {
         entityId: req.workspace._id,
       },
     });
+
+    // Send email to member on their registered Gmail address
+    User.findById(userId)
+      .then((targetUser) => {
+        if (targetUser && targetUser.email) {
+          sendRoleUpdateEmail({
+            to: targetUser.email,
+            recipientName: targetUser.fullName,
+            workspaceName: req.workspace.name,
+            newRole: role,
+            oldRole,
+            assignedBy: req.user.fullName,
+          }).catch((err) => console.error('Failed to send role email:', err));
+        }
+      })
+      .catch((err) => console.error('Error fetching user for role email:', err));
 
     return successResponse(res, 200, 'Member role updated successfully', member);
   } catch (error) {
