@@ -38,12 +38,12 @@ const seed = async () => {
     // ── PAKISTANI TEAM USERS ──────────────────────────────────
     console.log('👤 Creating Pakistani team accounts...');
     const owner = await User.create({
-      fullName: 'Tariq Mahmood',
+      fullName: 'Usman Ali',
       email: 'admin@worksphere.com',
       password: 'password123',
       title: 'Founder & Workspace Owner',
       phone: '+92 300 4128901',
-      profilePicture: 'https://api.dicebear.com/9.x/initials/svg?seed=Tariq%20Mahmood&backgroundColor=5b21b6&textColor=ffffff',
+      profilePicture: 'https://api.dicebear.com/9.x/initials/svg?seed=Usman%20Ali&backgroundColor=5b21b6&textColor=ffffff',
     });
 
     const manager = await User.create({
@@ -469,7 +469,7 @@ const seed = async () => {
     console.log('══════════════════════════════════════════════════════');
     console.log('🎉 WorkSphere Pakistani Real Seed Data Ready!');
     console.log('══════════════════════════════════════════════════════');
-    console.log('  👑 Owner   : admin@worksphere.com        / password123 (Tariq Mahmood)');
+    console.log('  👑 Owner   : admin@worksphere.com        / password123 (Usman Ali)');
     console.log('  📋 Manager : manager@worksphere.com      / password123 (Hamza Siddiqui)');
     console.log('  👤 Member  : member@worksphere.com       / password123 (Ayesha Khan)');
     console.log('  👤 Member  : bilal.ahmed@worksphere.com  / password123 (Bilal Ahmed)');
