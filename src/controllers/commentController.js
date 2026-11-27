@@ -110,7 +110,7 @@ const updateComment = async (req, res, next) => {
 
 // @desc    Delete comment
 // @route   DELETE /api/v1/comments/:id
-// @access  Private (Author, Owner, Manager)
+// @access  Private (Owner only)
 const deleteComment = async (req, res, next) => {
   try {
     const comment = await Comment.findById(req.params.id);
@@ -118,11 +118,9 @@ const deleteComment = async (req, res, next) => {
       return errorResponse(res, 404, 'Comment not found');
     }
 
-    const isAuthor = comment.user.toString() === req.user._id.toString();
-    const isOwnerOrManager = ['Owner', 'Manager'].includes(req.memberRole);
-
-    if (!isAuthor && !isOwnerOrManager) {
-      return errorResponse(res, 403, 'Not authorized to delete this comment');
+    // Permission: Only workspace owners can delete comments
+    if (req.memberRole !== 'Owner') {
+      return errorResponse(res, 403, 'Permission denied: Only workspace owners can delete comments');
     }
 
     await comment.deleteOne();
