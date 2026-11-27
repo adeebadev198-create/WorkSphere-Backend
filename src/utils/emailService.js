@@ -141,17 +141,15 @@ WorkSphere Platform: ${clientUrl}`;
     const senderEmail = process.env.EMAIL_USER || process.env.GMAIL_USER;
 
     const info = await transporter.sendMail({
-      from: `"WorkSphere Team" <${senderEmail}>`,
+      from: `"WorkSphere" <${senderEmail}>`,
       to,
       replyTo: senderEmail,
       subject,
       text: textContent,
       html: htmlContent,
       headers: {
-        'X-Priority': '1',
-        'X-MSMail-Priority': 'High',
-        'Importance': 'high',
-        'X-Mailer': 'WorkSphere Platform Mailer v1.0',
+        'X-Entity-Ref-ID': `worksphere-${Date.now()}`,
+        'X-Auto-Response-Suppress': 'OOF, AutoReply',
       },
     });
 
