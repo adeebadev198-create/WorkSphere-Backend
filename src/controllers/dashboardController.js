@@ -1,28 +1,21 @@
-// backend/src/controllers/dashboardController.js
-const Project = require('../models/Project');
+﻿const Project = require('../models/Project');
 const Task = require('../models/Task');
 const WorkspaceMember = require('../models/WorkspaceMember');
 const ActivityLog = require('../models/ActivityLog');
 const { successResponse } = require('../utils/responseHandler');
 
-// @desc    Get dashboard overview data (Role-aware)
-// @route   GET /api/v1/dashboard/overview
-// @access  Private
 const getDashboardOverview = async (req, res, next) => {
   try {
     const workspaceId = req.workspace._id;
     const isOwner = req.memberRole === 'Owner';
     const isManager = req.memberRole === 'Manager';
 
-    // Base filters
     let projectFilter = { workspace: workspaceId, isArchived: false };
     let taskFilter = { workspace: workspaceId, isArchived: false };
     let activityFilter = { workspace: workspaceId };
 
     if (isOwner) {
-      // Owner has full visibility across the entire workspace
     } else if (isManager) {
-      // Manager analytics: Scoped to assigned / managed projects
       const managedProjects = await Project.find({
         workspace: workspaceId,
         $or: [{ manager: req.user._id }, { members: req.user._id }],
@@ -33,7 +26,6 @@ const getDashboardOverview = async (req, res, next) => {
       taskFilter.project = { $in: pIds };
       activityFilter.project = { $in: pIds };
     } else {
-      // Team Member analytics: Scoped to personal tasks and member projects
       taskFilter.assignedTo = req.user._id;
 
       const memberProjects = await Project.find({
@@ -43,7 +35,6 @@ const getDashboardOverview = async (req, res, next) => {
       const memberPIds = memberProjects.map((p) => p._id);
       projectFilter._id = { $in: memberPIds };
 
-      // Relevant activities for Member (own actions, assigned tasks, or member projects)
       const assignedTasks = await Task.find({
         workspace: workspaceId,
         assignedTo: req.user._id,
@@ -57,7 +48,6 @@ const getDashboardOverview = async (req, res, next) => {
       ];
     }
 
-    // Projects stats
     const totalProjects = await Project.countDocuments(projectFilter);
     const activeProjects = await Project.countDocuments({
       ...projectFilter,
@@ -68,7 +58,6 @@ const getDashboardOverview = async (req, res, next) => {
       status: 'Completed',
     });
 
-    // Tasks stats
     const totalTasks = await Task.countDocuments(taskFilter);
     const completedTasks = await Task.countDocuments({
       ...taskFilter,
@@ -87,7 +76,6 @@ const getDashboardOverview = async (req, res, next) => {
       status: { $ne: 'Completed' },
     });
 
-    // BR-006: Completed tasks must not be counted as overdue
     const now = new Date();
     const overdueTasks = await Task.countDocuments({
       ...taskFilter,
@@ -95,7 +83,6 @@ const getDashboardOverview = async (req, res, next) => {
       dueDate: { $lt: now },
     });
 
-    // Tasks completed in the last 7 days
     const oneWeekAgo = new Date();
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
     const completedThisWeek = await Task.countDocuments({
@@ -104,7 +91,6 @@ const getDashboardOverview = async (req, res, next) => {
       updatedAt: { $gte: oneWeekAgo },
     });
 
-    // Tasks by Status
     const statusCounts = [
       { name: 'To Do', value: await Task.countDocuments({ ...taskFilter, status: 'To Do' }), color: '#94A3B8' },
       { name: 'In Progress', value: inProgressTasks, color: '#3B82F6' },
@@ -112,7 +98,6 @@ const getDashboardOverview = async (req, res, next) => {
       { name: 'Completed', value: completedTasks, color: '#10B981' },
     ];
 
-    // Tasks by Priority
     const priorityCounts = [
       { name: 'Low', count: await Task.countDocuments({ ...taskFilter, priority: 'Low' }) },
       { name: 'Medium', count: await Task.countDocuments({ ...taskFilter, priority: 'Medium' }) },
@@ -120,7 +105,6 @@ const getDashboardOverview = async (req, res, next) => {
       { name: 'Urgent', count: await Task.countDocuments({ ...taskFilter, priority: 'Urgent' }) },
     ];
 
-    // Upcoming deadlines (within 7 days)
     const nextWeek = new Date();
     nextWeek.setDate(nextWeek.getDate() + 7);
     const upcomingDeadlines = await Task.find({
@@ -133,14 +117,12 @@ const getDashboardOverview = async (req, res, next) => {
       .sort({ dueDate: 1 })
       .limit(6);
 
-    // Recent tasks
     const recentTasks = await Task.find(taskFilter)
       .populate('project', 'name')
       .populate('assignedTo', 'fullName email profilePicture title')
       .sort({ updatedAt: -1 })
       .limit(6);
 
-    // Recent activities (role-scoped)
     const recentActivities = await ActivityLog.find(activityFilter)
       .populate('actor', 'fullName email profilePicture')
       .populate('project', 'name')
@@ -148,7 +130,6 @@ const getDashboardOverview = async (req, res, next) => {
       .sort({ createdAt: -1 })
       .limit(6);
 
-    // Monthly completion trend data
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const currentYear = new Date().getFullYear();
     const monthlyData = await Promise.all(
@@ -207,9 +188,6 @@ const getDashboardOverview = async (req, res, next) => {
   }
 };
 
-// @desc    Get detailed task statistics
-// @route   GET /api/v1/dashboard/task-statistics
-// @access  Private
 const getTaskStatistics = async (req, res, next) => {
   try {
     const workspaceId = req.workspace._id;
@@ -255,9 +233,6 @@ const getTaskStatistics = async (req, res, next) => {
   }
 };
 
-// @desc    Get detailed project statistics
-// @route   GET /api/v1/dashboard/project-statistics
-// @access  Private
 const getProjectStatistics = async (req, res, next) => {
   try {
     const workspaceId = req.workspace._id;

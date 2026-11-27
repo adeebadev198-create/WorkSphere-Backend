@@ -1,5 +1,4 @@
-// backend/src/routes/workspaceRoutes.js
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const {
   getWorkspaces,

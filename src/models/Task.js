@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+﻿const mongoose = require('mongoose');
 
 const taskSchema = new mongoose.Schema(
   {
@@ -98,7 +98,6 @@ const taskSchema = new mongoose.Schema(
   }
 );
 
-// Virtual for checking if task is overdue
 taskSchema.virtual('isOverdue').get(function () {
   if (this.status === 'Completed') return false;
   return this.dueDate && new Date(this.dueDate) < new Date();

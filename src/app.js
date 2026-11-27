@@ -1,12 +1,10 @@
-// backend/src/app.js
-const express = require('express');
+﻿const express = require('express');
 const cors = require('cors');
 const apiRoutes = require('./routes');
 const { notFound, errorHandler } = require('./middlewares/errorMiddleware');
 
 const app = express();
 
-// Enable CORS
 const clientUrls = (process.env.CLIENT_URL || '')
   .split(',')
   .map((u) => u.trim())
@@ -21,7 +19,6 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, postman)
       if (!origin) return callback(null, true);
       if (
         allowedOrigins.includes(origin) ||
@@ -36,11 +33,9 @@ app.use(
   })
 );
 
-// Body parser
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Root & Health Check APIs
 app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
@@ -58,10 +53,8 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Mount API v1
 app.use('/api/v1', apiRoutes);
 
-// Error Handling Middlewares
 app.use(notFound);
 app.use(errorHandler);
 

@@ -1,12 +1,8 @@
-// backend/src/controllers/activityController.js
-const ActivityLog = require('../models/ActivityLog');
+﻿const ActivityLog = require('../models/ActivityLog');
 const Project = require('../models/Project');
 const Task = require('../models/Task');
 const { successResponse } = require('../utils/responseHandler');
 
-// @desc    Get activity logs (SRS 4.4 Permission Matrix Enforced)
-// @route   GET /api/v1/activities
-// @access  Private (Workspace member)
 const getActivities = async (req, res, next) => {
   try {
     const { projectId, taskId, limit = 20 } = req.query;
@@ -17,7 +13,6 @@ const getActivities = async (req, res, next) => {
 
     if (!isOwner) {
       if (isManager) {
-        // Manager: Assigned projects activity logs
         const managedProjects = await Project.find({
           workspace: req.workspace._id,
           $or: [{ manager: req.user._id }, { members: req.user._id }],
@@ -25,7 +20,6 @@ const getActivities = async (req, res, next) => {
         const pIds = managedProjects.map((p) => p._id);
         filter.project = { $in: pIds };
       } else {
-        // Member: Relevant activities (own actions, assigned tasks, or member projects)
         const memberProjects = await Project.find({
           workspace: req.workspace._id,
           members: req.user._id,

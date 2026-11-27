@@ -1,13 +1,9 @@
-// backend/src/controllers/workspaceController.js
-const Workspace = require('../models/Workspace');
+﻿const Workspace = require('../models/Workspace');
 const WorkspaceMember = require('../models/WorkspaceMember');
 const Project = require('../models/Project');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 const { logActivity } = require('../utils/activityLogger');
 
-// @desc    Get all accessible workspaces
-// @route   GET /api/v1/workspaces
-// @access  Private
 const getWorkspaces = async (req, res, next) => {
   try {
     const memberships = await WorkspaceMember.find({
@@ -48,9 +44,6 @@ const getWorkspaces = async (req, res, next) => {
   }
 };
 
-// @desc    Create new workspace
-// @route   POST /api/v1/workspaces
-// @access  Private
 const createWorkspace = async (req, res, next) => {
   try {
     const { name, description, logo } = req.body;
@@ -58,7 +51,6 @@ const createWorkspace = async (req, res, next) => {
       return errorResponse(res, 400, 'Workspace name is required');
     }
 
-    // SRS 4.4 Permission Matrix: Create Workspace - Owner: Yes, Manager: No, Member: No
     const isOwner = await WorkspaceMember.findOne({
       user: req.user._id,
       role: 'Owner',
@@ -104,9 +96,6 @@ const createWorkspace = async (req, res, next) => {
   }
 };
 
-// @desc    Get single workspace
-// @route   GET /api/v1/workspaces/:id
-// @access  Private
 const getWorkspaceById = async (req, res, next) => {
   try {
     const workspace = await Workspace.findById(req.params.id).populate(
@@ -137,12 +126,8 @@ const getWorkspaceById = async (req, res, next) => {
   }
 };
 
-// @desc    Update workspace
-// @route   PATCH /api/v1/workspaces/:id
-// @access  Private (Owner only)
 const updateWorkspace = async (req, res, next) => {
   try {
-    // 4.4 Permission Matrix: Workspace management - Owner: Full, Manager: No, Member: No
     if (req.memberRole !== 'Owner') {
       return errorResponse(res, 403, 'Permission denied: Workspace management is restricted to workspace owners');
     }
@@ -170,19 +155,14 @@ const updateWorkspace = async (req, res, next) => {
   }
 };
 
-// @desc    Delete / Archive workspace
-// @route   DELETE /api/v1/workspaces/:id
-// @access  Private (Owner only)
 const deleteWorkspace = async (req, res, next) => {
   try {
-    // 4.4 Permission Matrix: Workspace management - Owner: Full, Manager: No, Member: No
     if (req.memberRole !== 'Owner') {
       return errorResponse(res, 403, 'Permission denied: Workspace deletion is restricted to workspace owners');
     }
 
     const workspace = req.workspace;
 
-    // BR-005 & Soft delete per FR-WS-004
     workspace.isArchived = true;
     workspace.status = 'Archived';
     await workspace.save();

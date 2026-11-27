@@ -1,5 +1,4 @@
-// backend/src/routes/activityRoutes.js
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const { getActivities } = require('../controllers/activityController');
 const { protect } = require('../middlewares/authMiddleware');

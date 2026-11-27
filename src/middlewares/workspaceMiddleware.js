@@ -1,5 +1,4 @@
-// backend/src/middlewares/workspaceMiddleware.js
-const mongoose = require('mongoose');
+﻿const mongoose = require('mongoose');
 const Workspace = require('../models/Workspace');
 const WorkspaceMember = require('../models/WorkspaceMember');
 const { errorResponse } = require('../utils/responseHandler');
@@ -25,7 +24,6 @@ const verifyWorkspaceAccess = async (req, res, next) => {
       return errorResponse(res, 404, 'Workspace not found');
     }
 
-    // Database source of truth: check active membership in WorkspaceMember collection
     let memberRole = null;
 
     const membership = await WorkspaceMember.findOne({

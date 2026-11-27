@@ -1,4 +1,4 @@
-const crypto = require('crypto');
+﻿const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
@@ -12,9 +12,6 @@ const { createNotification } = require('../utils/activityLogger');
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '641979311636-6ct115kmk2tngees7i3q89jnijsvs7nq.apps.googleusercontent.com';
 const client = new OAuth2Client(GOOGLE_CLIENT_ID);
 
-// @desc    Register a new user
-// @route   POST /api/v1/auth/register
-// @access  Public
 const register = async (req, res, next) => {
   try {
     const { fullName, email, password, confirmPassword } = req.body || {};
@@ -44,7 +41,6 @@ const register = async (req, res, next) => {
       title: 'Team Member',
     });
 
-    // Check if user has a pending invitation
     const pendingInvitation = await WorkspaceInvitation.findOne({
       email: email.toLowerCase(),
       status: 'Pending',
@@ -56,7 +52,6 @@ const register = async (req, res, next) => {
     let assignedWorkspace = null;
 
     if (pendingInvitation && pendingInvitation.workspace && !pendingInvitation.workspace.isArchived) {
-      // User was invited: assign invited role (default: Member)
       const invitedRole = pendingInvitation.role || 'Member';
       await WorkspaceMember.create({
         workspace: pendingInvitation.workspace._id,
@@ -87,8 +82,6 @@ const register = async (req, res, next) => {
         memberRole: invitedRole,
       };
     } else {
-      // Rule 1: Every newly registered user must automatically receive the Member role.
-      // Never assign Owner, Manager, Admin, or elevated permissions automatically.
       let primaryWorkspace = await Workspace.findOne({
         name: /Software Engineering & Product/i,
         isArchived: { $ne: true },
@@ -123,7 +116,6 @@ const register = async (req, res, next) => {
           memberRole: 'Member',
         };
       } else {
-        // Fallback only if no workspace exists in database at all
         const firstWorkspace = await Workspace.create({
           name: `${fullName.split(' ')[0]}'s Workspace`,
           description: 'Default personal workspace',
@@ -163,9 +155,6 @@ const register = async (req, res, next) => {
   }
 };
 
-// @desc    Authenticate user & get token
-// @route   POST /api/v1/auth/login
-// @access  Public
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
@@ -221,9 +210,6 @@ const login = async (req, res, next) => {
   }
 };
 
-// @desc    Google Login
-// @route   POST /api/v1/auth/google
-// @access  Public
 const googleLogin = async (req, res, next) => {
   try {
     const { credential } = req.body || {};
@@ -251,7 +237,6 @@ const googleLogin = async (req, res, next) => {
         title: 'Team Member',
       });
 
-      // Check if user has a pending invitation
       const pendingInvitation = await WorkspaceInvitation.findOne({
         email: email.toLowerCase(),
         status: 'Pending',
@@ -285,7 +270,6 @@ const googleLogin = async (req, res, next) => {
           },
         });
       } else {
-        // Rule 1: Every newly registered user receives Member role in the primary workspace
         let primaryWorkspace = await Workspace.findOne({
           name: /Software Engineering & Product/i,
           isArchived: { $ne: true },
@@ -352,9 +336,6 @@ const googleLogin = async (req, res, next) => {
   }
 };
 
-// @desc    Get current user profile & workspaces
-// @route   GET /api/v1/auth/me
-// @access  Private
 const getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id);
@@ -383,9 +364,6 @@ const getMe = async (req, res, next) => {
   }
 };
 
-// @desc    Forgot Password
-// @route   POST /api/v1/auth/forgot-password
-// @access  Public
 const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body || {};
@@ -411,9 +389,6 @@ const forgotPassword = async (req, res, next) => {
   }
 };
 
-// @desc    Reset Password
-// @route   POST /api/v1/auth/reset-password
-// @access  Public
 const resetPassword = async (req, res, next) => {
   try {
     const { resetToken, newPassword } = req.body || {};
@@ -442,16 +417,10 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-// @desc    Logout user
-// @route   POST /api/v1/auth/logout
-// @access  Private
 const logout = async (req, res) => {
   return successResponse(res, 200, 'Logged out successfully');
 };
 
-// @desc    Refresh JWT — issue a new token for a valid, non-expired existing token
-// @route   POST /api/v1/auth/refresh-token
-// @access  Public (requires valid Bearer token in header)
 const refreshToken = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
@@ -468,7 +437,6 @@ const refreshToken = async (req, res, next) => {
         process.env.JWT_SECRET || 'worksphere_jwt_secret_super_secure_key_2026'
       );
     } catch (jwtErr) {
-      // Token is invalid or expired — require fresh login
       return errorResponse(res, 401, 'Token is invalid or has expired. Please login again.');
     }
 
@@ -480,7 +448,6 @@ const refreshToken = async (req, res, next) => {
       return errorResponse(res, 403, 'Your account has been deactivated. Please contact support.');
     }
 
-    // Issue new token with fresh expiry
     const newToken = generateToken(user._id);
 
     return successResponse(res, 200, 'Token refreshed successfully', {

@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+﻿const mongoose = require('mongoose');
 
 let cachedConnection = null;
 
@@ -25,7 +25,6 @@ To connect with MongoDB Atlas:
    MONGO_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/worksphere?retryWrites=true&w=majority
 3. Restart server.
     `);
-    // Do not terminate process in development so APIs can return structured DB error responses
   }
 };
 

@@ -1,5 +1,4 @@
-// backend/src/controllers/memberController.js
-const crypto = require('crypto');
+﻿const crypto = require('crypto');
 const User = require('../models/User');
 const WorkspaceMember = require('../models/WorkspaceMember');
 const WorkspaceInvitation = require('../models/WorkspaceInvitation');
@@ -8,9 +7,6 @@ const { successResponse, errorResponse } = require('../utils/responseHandler');
 const { logActivity, createNotification } = require('../utils/activityLogger');
 const { sendRoleUpdateEmail } = require('../utils/emailService');
 
-// @desc    Get all members of workspace
-// @route   GET /api/v1/workspaces/:workspaceId/members
-// @access  Private (Workspace member)
 const getMembers = async (req, res, next) => {
   try {
     const { search, role, status } = req.query;
@@ -42,12 +38,8 @@ const getMembers = async (req, res, next) => {
   }
 };
 
-// @desc    Invite or add a member
-// @route   POST /api/v1/workspaces/:workspaceId/invitations
-// @access  Private (Owner only)
 const inviteMember = async (req, res, next) => {
   try {
-    // 4.4 Permission Matrix: Invite members - Owner: Yes, Manager: No, Member: No
     if (req.memberRole !== 'Owner') {
       return errorResponse(res, 403, 'Permission denied: Only workspace owners can invite members');
     }
@@ -59,10 +51,8 @@ const inviteMember = async (req, res, next) => {
 
     const cleanEmail = email.toLowerCase().trim();
 
-    // Check if user already exists
     const existingUser = await User.findOne({ email: cleanEmail });
 
-    // Check if user is already a workspace member
     if (existingUser) {
       const existingMember = await WorkspaceMember.findOne({
         workspace: req.workspace._id,
@@ -73,7 +63,6 @@ const inviteMember = async (req, res, next) => {
         return errorResponse(res, 400, 'This user is already an active member of this workspace');
       }
 
-      // If registered user was inactive/new, add directly or activate
       if (existingMember) {
         existingMember.status = 'Active';
         existingMember.role = role;
@@ -106,7 +95,6 @@ const inviteMember = async (req, res, next) => {
         },
       });
 
-      // Send email to member on their registered Gmail address
       sendRoleUpdateEmail({
         to: existingUser.email,
         recipientName: existingUser.fullName,
@@ -123,7 +111,6 @@ const inviteMember = async (req, res, next) => {
       });
     }
 
-    // If user is not yet registered on platform, handle Scenario 12 (Duplicate Invitation Prevention)
     const activeInvitation = await WorkspaceInvitation.findOne({
       workspace: req.workspace._id,
       email: cleanEmail,
@@ -162,9 +149,6 @@ const inviteMember = async (req, res, next) => {
   }
 };
 
-// @desc    Accept invitation
-// @route   POST /api/v1/invitations/accept
-// @access  Private
 const acceptInvitation = async (req, res, next) => {
   try {
     const { token } = req.body;
@@ -182,7 +166,6 @@ const acceptInvitation = async (req, res, next) => {
       return errorResponse(res, 400, 'Invalid or expired invitation token');
     }
 
-    // Add or update workspace member
     let member = await WorkspaceMember.findOne({
       workspace: invitation.workspace,
       user: req.user._id,
@@ -244,12 +227,8 @@ const acceptInvitation = async (req, res, next) => {
   }
 };
 
-// @desc    Update member role
-// @route   PATCH /api/v1/workspaces/:workspaceId/members/:userId/role
-// @access  Private (Owner only)
 const updateMemberRole = async (req, res, next) => {
   try {
-    // 4.4 Permission Matrix: Assign workspace roles - Owner: Yes, Manager: No, Member: No
     if (req.memberRole !== 'Owner') {
       return errorResponse(res, 403, 'Permission denied: Only workspace owners can assign workspace roles');
     }
@@ -270,7 +249,6 @@ const updateMemberRole = async (req, res, next) => {
       return errorResponse(res, 404, 'Workspace member not found');
     }
 
-    // BR-005: Workspace must retain at least one owner
     if (member.role === 'Owner' && role !== 'Owner') {
       const ownerCount = await WorkspaceMember.countDocuments({
         workspace: req.workspace._id,
@@ -311,7 +289,6 @@ const updateMemberRole = async (req, res, next) => {
       },
     });
 
-    // Send email to member on their registered Gmail address
     User.findById(userId)
       .then((targetUser) => {
         if (targetUser && targetUser.email) {
@@ -333,12 +310,8 @@ const updateMemberRole = async (req, res, next) => {
   }
 };
 
-// @desc    Remove member from workspace
-// @route   DELETE /api/v1/workspaces/:workspaceId/members/:userId
-// @access  Private (Owner only)
 const removeMember = async (req, res, next) => {
   try {
-    // 4.4 Permission Matrix: Workspace management / membership - Owner only
     if (req.memberRole !== 'Owner') {
       return errorResponse(res, 403, 'Permission denied: Only workspace owners can remove members');
     }
@@ -354,7 +327,6 @@ const removeMember = async (req, res, next) => {
       return errorResponse(res, 404, 'Workspace member not found');
     }
 
-    // BR-005: Last workspace owner cannot be removed
     if (member.role === 'Owner') {
       const ownerCount = await WorkspaceMember.countDocuments({
         workspace: req.workspace._id,
@@ -366,11 +338,9 @@ const removeMember = async (req, res, next) => {
       }
     }
 
-    // Soft removal per BR-011 (do not destroy historical activity)
     member.status = 'Inactive';
     await member.save();
 
-    // Check tasks that may need reassignment (Scenario 07)
     const uncompletedTasksCount = await Task.countDocuments({
       workspace: req.workspace._id,
       assignedTo: userId,
@@ -393,9 +363,6 @@ const removeMember = async (req, res, next) => {
   }
 };
 
-// @desc    Get pending invitations
-// @route   GET /api/v1/workspaces/:workspaceId/invitations
-// @access  Private (Owner only)
 const getInvitations = async (req, res, next) => {
   try {
     const invitations = await WorkspaceInvitation.find({
@@ -410,9 +377,6 @@ const getInvitations = async (req, res, next) => {
   }
 };
 
-// @desc    Resend invitation
-// @route   POST /api/v1/invitations/:id/resend
-// @access  Private (Owner only)
 const resendInvitation = async (req, res, next) => {
   try {
     if (req.memberRole !== 'Owner') {
@@ -441,9 +405,6 @@ const resendInvitation = async (req, res, next) => {
   }
 };
 
-// @desc    Delete/Revoke invitation
-// @route   DELETE /api/v1/invitations/:id
-// @access  Private (Owner only)
 const deleteInvitation = async (req, res, next) => {
   try {
     if (req.memberRole !== 'Owner') {

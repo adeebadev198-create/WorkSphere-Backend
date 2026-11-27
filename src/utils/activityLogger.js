@@ -1,5 +1,4 @@
-// backend/src/utils/activityLogger.js
-const ActivityLog = require('../models/ActivityLog');
+﻿const ActivityLog = require('../models/ActivityLog');
 const Notification = require('../models/Notification');
 
 const logActivity = async ({ actor, workspace, project, task, action, description, oldValue, newValue }) => {

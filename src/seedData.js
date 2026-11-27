@@ -1,5 +1,4 @@
-// backend/src/seedData.js
-require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
+﻿require('dotenv').config({ path: require('path').join(__dirname, '../.env') });
 const mongoose = require('mongoose');
 
 const User = require('./models/User');
@@ -20,7 +19,6 @@ const seed = async () => {
     await mongoose.connect(MONGO_URI);
     console.log('✅ Connected to MongoDB\n');
 
-    // ── FULL CLEAN WIPE ───────────────────────────────────────
     console.log('🧹 Clearing all existing data (users, workspaces, projects, tasks, logs, notifications)...');
     await Promise.all([
       Notification.deleteMany({}),
@@ -35,7 +33,6 @@ const seed = async () => {
     ]);
     console.log('✅ Database wiped cleanly\n');
 
-    // ── PAKISTANI TEAM USERS ──────────────────────────────────
     console.log('👤 Creating Pakistani team accounts...');
     const owner = await User.create({
       fullName: 'Usman Ali',
@@ -93,7 +90,6 @@ const seed = async () => {
 
     console.log('✅ 6 Pakistani team accounts created\n');
 
-    // ── WORKSPACE ─────────────────────────────────────────────
     console.log('🏢 Creating workspace...');
     const workspace = await Workspace.create({
       name: 'Software Engineering & Product',
@@ -112,7 +108,6 @@ const seed = async () => {
     ]);
     console.log(`✅ Workspace created: ${workspace.name}\n`);
 
-    // ── PROJECTS ──────────────────────────────────────────────
     console.log('📁 Creating realistic projects...');
     const now = new Date();
     const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
@@ -171,10 +166,8 @@ const seed = async () => {
 
     console.log('✅ 4 Projects created\n');
 
-    // ── TASKS ─────────────────────────────────────────────────
     console.log('📝 Creating tasks across all Kanban stages...');
     const tasksData = [
-      // Proj 1
       {
         workspace: workspace._id,
         project: proj1._id,
@@ -226,7 +219,6 @@ const seed = async () => {
         dueDate: addDays(now, 5),
       },
 
-      // Proj 2
       {
         workspace: workspace._id,
         project: proj2._id,
@@ -265,7 +257,6 @@ const seed = async () => {
         dueDate: addDays(now, 6),
       },
 
-      // Proj 3
       {
         workspace: workspace._id,
         project: proj3._id,
@@ -304,7 +295,6 @@ const seed = async () => {
         dueDate: addDays(now, -1), // 1 realistic overdue task for Overdue Warnings KPI
       },
 
-      // Proj 4
       {
         workspace: workspace._id,
         project: proj4._id,
@@ -335,7 +325,6 @@ const seed = async () => {
     const createdTasks = await Task.insertMany(tasksData);
     console.log(`✅ ${createdTasks.length} Tasks created\n`);
 
-    // ── COMMENTS ──────────────────────────────────────────────
     await Comment.create([
       {
         task: createdTasks[2]._id,
@@ -349,7 +338,6 @@ const seed = async () => {
       },
     ]);
 
-    // ── ACTIVITY LOGS ─────────────────────────────────────────
     await ActivityLog.insertMany([
       {
         workspace: workspace._id,
@@ -399,7 +387,6 @@ const seed = async () => {
       },
     ]);
 
-    // ── NOTIFICATIONS (Unread for Owner, Manager & Members) ───
     await Notification.insertMany([
       {
         recipient: owner._id,

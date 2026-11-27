@@ -1,10 +1,6 @@
-// backend/src/controllers/notificationController.js
-const Notification = require('../models/Notification');
+﻿const Notification = require('../models/Notification');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 
-// @desc    Get user notifications
-// @route   GET /api/v1/notifications
-// @access  Private
 const getNotifications = async (req, res, next) => {
   try {
     const notifications = await Notification.find({
@@ -20,9 +16,6 @@ const getNotifications = async (req, res, next) => {
   }
 };
 
-// @desc    Get unread notification count
-// @route   GET /api/v1/notifications/unread-count
-// @access  Private
 const getUnreadCount = async (req, res, next) => {
   try {
     const count = await Notification.countDocuments({
@@ -37,9 +30,6 @@ const getUnreadCount = async (req, res, next) => {
   }
 };
 
-// @desc    Mark notification as read
-// @route   PATCH /api/v1/notifications/:id/read
-// @access  Private
 const markAsRead = async (req, res, next) => {
   try {
     const notification = await Notification.findById(req.params.id);
@@ -47,7 +37,6 @@ const markAsRead = async (req, res, next) => {
       return errorResponse(res, 404, 'Notification not found');
     }
 
-    // BR-014: Notification ownership must be validated
     if (notification.recipient.toString() !== req.user._id.toString()) {
       return errorResponse(res, 403, 'Permission denied: Cannot modify another user\'s notification');
     }
@@ -61,9 +50,6 @@ const markAsRead = async (req, res, next) => {
   }
 };
 
-// @desc    Mark notification as unread
-// @route   PATCH /api/v1/notifications/:id/unread
-// @access  Private
 const markAsUnread = async (req, res, next) => {
   try {
     const notification = await Notification.findById(req.params.id);
@@ -84,9 +70,6 @@ const markAsUnread = async (req, res, next) => {
   }
 };
 
-// @desc    Mark all notifications as read
-// @route   PATCH /api/v1/notifications/read-all
-// @access  Private
 const markAllAsRead = async (req, res, next) => {
   try {
     await Notification.updateMany(

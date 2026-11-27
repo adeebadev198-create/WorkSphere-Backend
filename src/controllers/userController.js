@@ -1,11 +1,7 @@
-// backend/src/controllers/userController.js
-const User = require('../models/User');
+﻿const User = require('../models/User');
 const { cloudinary, isCloudinaryConfigured } = require('../config/cloudinary');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 
-// @desc    Get user profile
-// @route   GET /api/v1/users/profile
-// @access  Private
 const getProfile = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id);
@@ -15,9 +11,6 @@ const getProfile = async (req, res, next) => {
   }
 };
 
-// @desc    Update user profile
-// @route   PATCH /api/v1/users/profile
-// @access  Private
 const updateProfile = async (req, res, next) => {
   try {
     const { fullName, phone, title, profilePicture } = req.body;
@@ -36,9 +29,6 @@ const updateProfile = async (req, res, next) => {
   }
 };
 
-// @desc    Change password
-// @route   PATCH /api/v1/users/change-password
-// @access  Private
 const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -66,9 +56,6 @@ const changePassword = async (req, res, next) => {
   }
 };
 
-// @desc    Upload profile picture to Cloudinary and save URL in MongoDB
-// @route   POST /api/v1/users/profile/avatar
-// @access  Private
 const uploadProfileAvatar = async (req, res, next) => {
   try {
     if (!req.file) {

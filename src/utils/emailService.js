@@ -1,4 +1,4 @@
-const nodemailer = require('nodemailer');
+﻿const nodemailer = require('nodemailer');
 
 const createTransporter = () => {
   const user = process.env.EMAIL_USER || process.env.GMAIL_USER;

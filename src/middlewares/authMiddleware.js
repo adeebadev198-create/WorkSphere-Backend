@@ -1,5 +1,4 @@
-// backend/src/middlewares/authMiddleware.js
-const jwt = require('jsonwebtoken');
+﻿const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { errorResponse } = require('../utils/responseHandler');
 

@@ -1,13 +1,9 @@
-// backend/src/controllers/reportController.js
-const { Parser } = require('json2csv');
+﻿const { Parser } = require('json2csv');
 const Project = require('../models/Project');
 const Task = require('../models/Task');
 const WorkspaceMember = require('../models/WorkspaceMember');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 
-// @desc    Get detailed project report
-// @route   GET /api/v1/reports/projects
-// @access  Private
 const getProjectReport = async (req, res, next) => {
   try {
     const isOwner = req.memberRole === 'Owner';
@@ -68,9 +64,6 @@ const getProjectReport = async (req, res, next) => {
   }
 };
 
-// @desc    Get task status and completion report
-// @route   GET /api/v1/reports/tasks
-// @access  Private
 const getTaskReport = async (req, res, next) => {
   try {
     const { status, priority, projectId } = req.query;
@@ -88,7 +81,6 @@ const getTaskReport = async (req, res, next) => {
         const pIds = managedProjects.map((p) => p._id);
         filter.project = { $in: pIds };
       } else {
-        // Member: Personal tasks only
         filter.assignedTo = req.user._id;
       }
     }
@@ -96,7 +88,6 @@ const getTaskReport = async (req, res, next) => {
     if (status && status !== 'All') filter.status = status;
     if (priority && priority !== 'All') filter.priority = priority;
     if (projectId) {
-      // If manager already filtered projects, check if projectId is within manager's projects
       if (isManager && filter.project && !filter.project.$in.some((id) => id.toString() === projectId)) {
         return successResponse(res, 200, 'Task report generated', []);
       }
@@ -128,9 +119,6 @@ const getTaskReport = async (req, res, next) => {
   }
 };
 
-// @desc    Get team member workload report
-// @route   GET /api/v1/reports/team-performance
-// @access  Private
 const getTeamPerformanceReport = async (req, res, next) => {
   try {
     const isOwner = req.memberRole === 'Owner';
@@ -143,10 +131,8 @@ const getTeamPerformanceReport = async (req, res, next) => {
 
     if (!isOwner) {
       if (!isManager) {
-        // Member: Only personal performance
         memberQuery.user = req.user._id;
       } else {
-        // Manager: Members belonging to assigned projects
         const managedProjects = await Project.find({
           workspace: req.workspace._id,
           $or: [{ manager: req.user._id }, { members: req.user._id }],
@@ -218,12 +204,8 @@ const getTeamPerformanceReport = async (req, res, next) => {
   }
 };
 
-// @desc    Export data to CSV
-// @route   GET /api/v1/reports/export
-// @access  Private
 const exportCSV = async (req, res, next) => {
   try {
-    // SRS 4.4 Permission Matrix: Export reports - Owner: Yes, Manager: Yes, Member: No
     if (!['Owner', 'Manager'].includes(req.memberRole)) {
       return errorResponse(res, 403, 'Permission denied: Team members cannot export workspace reports');
     }

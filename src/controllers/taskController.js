@@ -1,14 +1,10 @@
-// backend/src/controllers/taskController.js
-const Task = require('../models/Task');
+﻿const Task = require('../models/Task');
 const Project = require('../models/Project');
 const Comment = require('../models/Comment');
 const ActivityLog = require('../models/ActivityLog');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 const { logActivity, createNotification } = require('../utils/activityLogger');
 
-// @desc    Get all tasks in workspace
-// @route   GET /api/v1/tasks
-// @access  Private (Workspace member)
 const getTasks = async (req, res, next) => {
   try {
     const { project, status, priority, assignedTo, search, sortBy } = req.query;
@@ -18,8 +14,6 @@ const getTasks = async (req, res, next) => {
       isArchived: false,
     };
 
-    // 4.4 Permission Matrix: View assigned tasks
-    // If user is a Member, scope tasks to those assigned to them or in projects they belong to
     if (req.memberRole === 'Member') {
       const memberProjects = await Project.find({
         workspace: req.workspace._id,
@@ -68,9 +62,6 @@ const getTasks = async (req, res, next) => {
   }
 };
 
-// @desc    Get tasks assigned to logged-in user
-// @route   GET /api/v1/tasks/my-tasks
-// @access  Private
 const getMyTasks = async (req, res, next) => {
   try {
     const { status, priority } = req.query;
@@ -94,9 +85,6 @@ const getMyTasks = async (req, res, next) => {
   }
 };
 
-// @desc    Get single task details
-// @route   GET /api/v1/tasks/:id
-// @access  Private
 const getTaskById = async (req, res, next) => {
   try {
     const task = await Task.findOne({
@@ -112,7 +100,6 @@ const getTaskById = async (req, res, next) => {
       return errorResponse(res, 404, 'Task not found in this workspace');
     }
 
-    // 4.4 Permission Matrix: Member view access check
     if (req.memberRole === 'Member') {
       const isAssignee = task.assignedTo.some(
         (u) => (u._id || u).toString() === req.user._id.toString()
@@ -148,12 +135,8 @@ const getTaskById = async (req, res, next) => {
   }
 };
 
-// @desc    Create new task
-// @route   POST /api/v1/tasks
-// @access  Private (Owner, Manager)
 const createTask = async (req, res, next) => {
   try {
-    // 4.4 Permission Matrix: Assign tasks / Create tasks - Owner: Yes, Manager: Yes, Member: No
     if (!['Owner', 'Manager'].includes(req.memberRole)) {
       return errorResponse(
         res,
@@ -179,7 +162,6 @@ const createTask = async (req, res, next) => {
       return errorResponse(res, 400, 'Project, title, and due date are required');
     }
 
-    // BR-001 & BR-002: Verify project exists in workspace
     const projectDoc = await Project.findOne({
       _id: project,
       workspace: req.workspace._id,
@@ -189,14 +171,19 @@ const createTask = async (req, res, next) => {
       return errorResponse(res, 404, 'Selected project does not exist in this workspace');
     }
 
-    // BR-008: Archived projects cannot accept new tasks
     if (projectDoc.isArchived || projectDoc.status === 'Cancelled') {
       return errorResponse(res, 400, 'Cannot add tasks to an archived or cancelled project');
     }
 
-    // BR-012: Due date validation
     if (startDate && dueDate && new Date(startDate) > new Date(dueDate)) {
       return errorResponse(res, 400, 'Task start date cannot be later than due date');
+    }
+
+    if (dependencies && dependencies.length > 0) {
+      const depTasks = await Task.find({ _id: { $in: dependencies }, workspace: req.workspace._id });
+      if (depTasks.length !== dependencies.length) {
+        return errorResponse(res, 400, 'One or more dependency tasks not found in this workspace');
+      }
     }
 
     const task = await Task.create({
@@ -223,7 +210,6 @@ const createTask = async (req, res, next) => {
       description: `${req.user.fullName} created task "${task.title}"`,
     });
 
-    // Notify assigned users (Scenario 02)
     if (task.assignedTo && task.assignedTo.length > 0) {
       for (const assigneeId of task.assignedTo) {
         if (assigneeId.toString() !== req.user._id.toString()) {
@@ -252,9 +238,6 @@ const createTask = async (req, res, next) => {
   }
 };
 
-// @desc    Update task (with Optimistic Concurrency Check - Scenario 10)
-// @route   PATCH /api/v1/tasks/:id
-// @access  Private (Owner, Manager, or Assigned Member)
 const updateTask = async (req, res, next) => {
   try {
     const task = await Task.findOne({
@@ -279,19 +262,15 @@ const updateTask = async (req, res, next) => {
       version, // Optimistic Concurrency - Scenario 10
     } = req.body || {};
 
-    // Authorization check
     const isOwnerOrManager = ['Owner', 'Manager'].includes(req.memberRole);
     const isAssignee = task.assignedTo.some(
       (uid) => uid.toString() === req.user._id.toString()
     );
 
-    // 4.4 Permission Matrix: Update task status - Owner: Yes, Manager: Yes, Member: Assigned tasks
-    // 4.4 Permission Matrix: Assign tasks - Owner: Yes, Manager: Yes, Member: No
     if (!isOwnerOrManager) {
       if (!isAssignee) {
         return errorResponse(res, 403, 'Permission denied: Members can only update tasks assigned to them');
       }
-      // Members are strictly restricted to updating task status on their assigned tasks
       if (title || assignedTo || priority || startDate || dueDate || dependencies) {
         return errorResponse(
           res,
@@ -301,7 +280,6 @@ const updateTask = async (req, res, next) => {
       }
     }
 
-    // Check version conflict if client sent version
     if (version !== undefined && task.version !== version) {
       return errorResponse(
         res,
@@ -321,14 +299,16 @@ const updateTask = async (req, res, next) => {
     if (startDate && isOwnerOrManager) task.startDate = startDate;
     if (dueDate && isOwnerOrManager) task.dueDate = dueDate;
     if (labels) task.labels = Array.isArray(labels) ? labels : labels.split(',').map((l) => l.trim());
-    if (dependencies && isOwnerOrManager) task.dependencies = dependencies;
+    if (dependencies && isOwnerOrManager) {
+      const taskIdStr = task._id.toString();
+      const filtered = dependencies.filter((d) => d.toString() !== taskIdStr);
+      task.dependencies = filtered;
+    }
     if (status) task.status = status;
 
-    // Increment version
     task.version = (task.version || 1) + 1;
     await task.save();
 
-    // Log changes if status/priority/deadline changed
     if (status && status !== oldStatus) {
       await logActivity({
         actor: req.user._id,
@@ -365,9 +345,6 @@ const updateTask = async (req, res, next) => {
   }
 };
 
-// @desc    Update task status specifically for Kanban Drag & Drop
-// @route   PATCH /api/v1/tasks/:id/status
-// @access  Private (Owner, Manager, or Assigned Member)
 const updateTaskStatus = async (req, res, next) => {
   try {
     const { status, order } = req.body;
@@ -386,7 +363,6 @@ const updateTaskStatus = async (req, res, next) => {
       return errorResponse(res, 404, 'Task not found');
     }
 
-    // Check permissions (Module 06 business rule)
     const isOwnerOrManager = ['Owner', 'Manager'].includes(req.memberRole);
     const isAssignee = task.assignedTo.some(
       (uid) => uid.toString() === req.user._id.toString()
@@ -400,7 +376,6 @@ const updateTaskStatus = async (req, res, next) => {
       );
     }
 
-    // Check task dependencies (FR-TASK-010)
     if (status === 'Completed' && task.dependencies && task.dependencies.length > 0) {
       const incompleteDep = await Task.findOne({
         _id: { $in: task.dependencies },
@@ -432,7 +407,6 @@ const updateTaskStatus = async (req, res, next) => {
       newValue: status,
     });
 
-    // Notify assigned members
     if (task.assignedTo && task.assignedTo.length > 0) {
       for (const uid of task.assignedTo) {
         if (uid.toString() !== req.user._id.toString()) {
@@ -457,9 +431,6 @@ const updateTaskStatus = async (req, res, next) => {
   }
 };
 
-// @desc    Assign users to task
-// @route   PATCH /api/v1/tasks/:id/assign
-// @access  Private (Owner, Manager)
 const assignTask = async (req, res, next) => {
   try {
     const { assignedTo } = req.body;
@@ -499,9 +470,6 @@ const assignTask = async (req, res, next) => {
   }
 };
 
-// @desc    Delete or Archive Task
-// @route   DELETE /api/v1/tasks/:id
-// @access  Private (Owner, Manager)
 const deleteTask = async (req, res, next) => {
   try {
     const task = await Task.findOne({
@@ -517,7 +485,6 @@ const deleteTask = async (req, res, next) => {
       return errorResponse(res, 403, 'Permission denied: Only managers can delete tasks');
     }
 
-    // Soft delete per FR-TASK-004
     task.isArchived = true;
     await task.save();
 

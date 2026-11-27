@@ -1,11 +1,9 @@
-// backend/src/controllers/projectController.js
-const Project = require('../models/Project');
+﻿const Project = require('../models/Project');
 const Task = require('../models/Task');
 const WorkspaceMember = require('../models/WorkspaceMember');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 const { logActivity, createNotification } = require('../utils/activityLogger');
 
-// Helper to calculate progress percentage (BR-007)
 const calculateProjectProgress = async (projectId) => {
   const totalTasks = await Task.countDocuments({
     project: projectId,
@@ -22,9 +20,6 @@ const calculateProjectProgress = async (projectId) => {
   return Math.round((completedTasks / totalTasks) * 100);
 };
 
-// @desc    Get all projects in workspace
-// @route   GET /api/v1/projects
-// @access  Private (Workspace member)
 const getProjects = async (req, res, next) => {
   try {
     const { status, priority, search, isArchived } = req.query;
@@ -43,7 +38,6 @@ const getProjects = async (req, res, next) => {
 
     const projects = await query.exec();
 
-    // Calculate dynamic progress for each project
     const projectsWithProgress = await Promise.all(
       projects.map(async (p) => {
         const progress = await calculateProjectProgress(p._id);
@@ -79,9 +73,6 @@ const getProjects = async (req, res, next) => {
   }
 };
 
-// @desc    Get single project details
-// @route   GET /api/v1/projects/:id
-// @access  Private (Workspace member)
 const getProjectById = async (req, res, next) => {
   try {
     const project = await Project.findOne({
@@ -121,12 +112,8 @@ const getProjectById = async (req, res, next) => {
   }
 };
 
-// @desc    Create new project
-// @route   POST /api/v1/projects
-// @access  Private (Owner, Manager)
 const createProject = async (req, res, next) => {
   try {
-    // 4.4 Permission Matrix: Create projects - Owner: Yes, Manager: Yes, Member: No
     if (!['Owner', 'Manager'].includes(req.memberRole)) {
       return errorResponse(res, 403, 'Permission denied: Only workspace owners and managers can create projects');
     }
@@ -143,7 +130,6 @@ const createProject = async (req, res, next) => {
 
     const managerId = manager || req.user._id;
 
-    // BR-003: Verify manager is an active member of this workspace
     const isManagerMember = await WorkspaceMember.findOne({
       workspace: req.workspace._id,
       user: managerId,
@@ -174,7 +160,6 @@ const createProject = async (req, res, next) => {
       description: `${req.user.fullName} created project "${project.name}"`,
     });
 
-    // Notify Workspace Owners when a Manager (or another Owner) creates a project
     const ownerMembers = await WorkspaceMember.find({
       workspace: req.workspace._id,
       role: 'Owner',
@@ -201,7 +186,6 @@ const createProject = async (req, res, next) => {
       }
     }
 
-    // Notify assigned manager (if different from creator)
     if (!notifiedIds.has(managerId.toString())) {
       notifiedIds.add(managerId.toString());
       await createNotification({
@@ -217,7 +201,6 @@ const createProject = async (req, res, next) => {
       });
     }
 
-    // Notify assigned project members
     if (Array.isArray(members)) {
       for (const mId of members) {
         const memberIdStr = mId.toString();
@@ -244,9 +227,6 @@ const createProject = async (req, res, next) => {
   }
 };
 
-// @desc    Update project
-// @route   PATCH /api/v1/projects/:id
-// @access  Private (Owner, Project Manager)
 const updateProject = async (req, res, next) => {
   try {
     const project = await Project.findOne({
@@ -258,7 +238,6 @@ const updateProject = async (req, res, next) => {
       return errorResponse(res, 404, 'Project not found in this workspace');
     }
 
-    // Role check: Only Owner or the designated project manager can update
     if (
       req.memberRole !== 'Owner' &&
       project.manager.toString() !== req.user._id.toString()
@@ -276,7 +255,6 @@ const updateProject = async (req, res, next) => {
     if (endDate) project.endDate = endDate;
     if (priority) project.priority = priority;
 
-    // BR-017: A project cannot be completed while required tasks remain incomplete
     if (status === 'Completed' && project.status !== 'Completed') {
       const incompleteCount = await Task.countDocuments({
         project: project._id,
@@ -309,9 +287,6 @@ const updateProject = async (req, res, next) => {
   }
 };
 
-// @desc    Archive / Soft-Delete Project
-// @route   PATCH /api/v1/projects/:id/archive or DELETE /api/v1/projects/:id
-// @access  Private (Owner only or authorized Manager)
 const archiveProject = async (req, res, next) => {
   try {
     const project = await Project.findOne({
@@ -323,7 +298,6 @@ const archiveProject = async (req, res, next) => {
       return errorResponse(res, 404, 'Project not found');
     }
 
-    // SRS 4.4 Permission Matrix: Delete projects - Owner: Yes, Manager: Authorized projects, Member: No
     if (req.memberRole === 'Member') {
       return errorResponse(res, 403, 'Permission denied: Team members cannot delete projects');
     }
@@ -353,9 +327,6 @@ const archiveProject = async (req, res, next) => {
   }
 };
 
-// @desc    Add member to project
-// @route   POST /api/v1/projects/:id/members
-// @access  Private (Owner / Manager)
 const addProjectMember = async (req, res, next) => {
   try {
     const { userId } = req.body;
@@ -395,9 +366,6 @@ const addProjectMember = async (req, res, next) => {
   }
 };
 
-// @desc    Remove member from project
-// @route   DELETE /api/v1/projects/:id/members/:userId
-// @access  Private (Owner / Manager)
 const removeProjectMember = async (req, res, next) => {
   try {
     const project = await Project.findOne({

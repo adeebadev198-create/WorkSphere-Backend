@@ -1,5 +1,4 @@
-// backend/src/utils/responseHandler.js
-const successResponse = (res, statusCode = 200, message = 'Success', data = null, meta = null) => {
+﻿const successResponse = (res, statusCode = 200, message = 'Success', data = null, meta = null) => {
   const payload = {
     success: true,
     message,

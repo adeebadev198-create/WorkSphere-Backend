@@ -1,12 +1,8 @@
-// backend/src/controllers/commentController.js
-const Comment = require('../models/Comment');
+﻿const Comment = require('../models/Comment');
 const Task = require('../models/Task');
 const { successResponse, errorResponse } = require('../utils/responseHandler');
 const { logActivity, createNotification } = require('../utils/activityLogger');
 
-// @desc    Get comments for task
-// @route   GET /api/v1/tasks/:taskId/comments
-// @access  Private
 const getComments = async (req, res, next) => {
   try {
     const comments = await Comment.find({ task: req.params.taskId })
@@ -19,9 +15,6 @@ const getComments = async (req, res, next) => {
   }
 };
 
-// @desc    Add comment to task
-// @route   POST /api/v1/tasks/:taskId/comments
-// @access  Private
 const addComment = async (req, res, next) => {
   try {
     const { content } = req.body;
@@ -53,7 +46,6 @@ const addComment = async (req, res, next) => {
       description: `${req.user.fullName} commented on task "${task.title}"`,
     });
 
-    // Notify task assignees
     if (task.assignedTo && task.assignedTo.length > 0) {
       for (const uid of task.assignedTo) {
         if (uid.toString() !== req.user._id.toString()) {
@@ -83,9 +75,6 @@ const addComment = async (req, res, next) => {
   }
 };
 
-// @desc    Update comment
-// @route   PATCH /api/v1/comments/:id
-// @access  Private (Own comment)
 const updateComment = async (req, res, next) => {
   try {
     const { content } = req.body;
@@ -108,9 +97,6 @@ const updateComment = async (req, res, next) => {
   }
 };
 
-// @desc    Delete comment
-// @route   DELETE /api/v1/comments/:id
-// @access  Private (Owner only)
 const deleteComment = async (req, res, next) => {
   try {
     const comment = await Comment.findById(req.params.id);
@@ -118,7 +104,6 @@ const deleteComment = async (req, res, next) => {
       return errorResponse(res, 404, 'Comment not found');
     }
 
-    // Permission: Only workspace owners can delete comments
     if (req.memberRole !== 'Owner') {
       return errorResponse(res, 403, 'Permission denied: Only workspace owners can delete comments');
     }

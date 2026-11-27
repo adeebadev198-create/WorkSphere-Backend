@@ -1,5 +1,4 @@
-// backend/src/seed.js
-require('dotenv').config();
+﻿require('dotenv').config();
 const mongoose = require('mongoose');
 const User = require('./models/User');
 const Workspace = require('./models/Workspace');
@@ -17,7 +16,6 @@ const seedData = async () => {
     await mongoose.connect(mongoUri);
     console.log('MongoDB Connected for Seeding...');
 
-    // Clear existing data
     await User.deleteMany({});
     await Workspace.deleteMany({});
     await WorkspaceMember.deleteMany({});
@@ -29,7 +27,6 @@ const seedData = async () => {
 
     console.log('Cleared existing database records.');
 
-    // 1. Create Users
     const password = 'password123';
 
     const owner = await User.create({
@@ -82,7 +79,6 @@ const seedData = async () => {
 
     console.log('Users created.');
 
-    // 2. Create Workspaces
     const workspace1 = await Workspace.create({
       name: 'Software Engineering & Product',
       description: 'Core product development, SaaS backend APIs, and React frontend ecosystem.',
@@ -97,7 +93,6 @@ const seedData = async () => {
       status: 'Active',
     });
 
-    // 3. Add Members to Workspace 1
     const membersData = [
       { user: owner._id, role: 'Owner' },
       { user: manager._id, role: 'Manager' },
@@ -116,7 +111,6 @@ const seedData = async () => {
       });
     }
 
-    // Add Owner and Manager to Workspace 2
     await WorkspaceMember.create({
       workspace: workspace2._id,
       user: owner._id,
@@ -132,7 +126,6 @@ const seedData = async () => {
 
     console.log('Workspaces and members created.');
 
-    // 4. Create Projects in Workspace 1
     const now = new Date();
     const project1 = await Project.create({
       workspace: workspace1._id,
@@ -175,7 +168,6 @@ const seedData = async () => {
 
     console.log('Projects created.');
 
-    // 5. Create Tasks for Project 1 (Kanban Board)
     const task1 = await Task.create({
       workspace: workspace1._id,
       project: project1._id,
@@ -251,7 +243,6 @@ const seedData = async () => {
       order: 4,
     });
 
-    // Overdue task to test overdue logic (Scenario 05)
     const task6 = await Task.create({
       workspace: workspace1._id,
       project: project1._id,
@@ -269,7 +260,6 @@ const seedData = async () => {
 
     console.log('Tasks created.');
 
-    // 6. Comments
     await Comment.create({
       task: task2._id,
       user: manager._id,
@@ -284,7 +274,6 @@ const seedData = async () => {
 
     console.log('Comments created.');
 
-    // 7. Activity Logs
     await ActivityLog.create({
       actor: owner._id,
       workspace: workspace1._id,
@@ -313,7 +302,6 @@ const seedData = async () => {
 
     console.log('Activity logs created.');
 
-    // 8. Notifications
     await Notification.create({
       recipient: devAhmed._id,
       workspace: workspace1._id,
