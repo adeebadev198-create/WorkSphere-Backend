@@ -299,9 +299,110 @@ const getProjectStatistics = async (req, res, next) => {
   }
 };
 
+const Comment = require('../models/Comment');
+
+const getNestedWorkspaceData = async (req, res, next) => {
+  try {
+    const workspaceId = req.workspace._id;
+    const isOwner = req.memberRole === 'Owner';
+    const isManager = req.memberRole === 'Manager';
+
+    let projectFilter = { workspace: workspaceId, isArchived: false };
+    let taskFilter = { workspace: workspaceId, isArchived: false };
+
+    if (!isOwner && isManager) {
+      const managedProjects = await Project.find({
+        workspace: workspaceId,
+        $or: [{ manager: req.user._id }, { members: req.user._id }],
+      }).select('_id');
+      const pIds = managedProjects.map((p) => p._id);
+      projectFilter._id = { $in: pIds };
+      taskFilter.project = { $in: pIds };
+    } else if (!isOwner && !isManager) {
+      taskFilter.assignedTo = req.user._id;
+      const memberProjects = await Project.find({
+        workspace: workspaceId,
+        members: req.user._id,
+      }).select('_id');
+      projectFilter._id = { $in: memberProjects.map((p) => p._id) };
+    }
+
+    const [members, projects, tasks, recentActivities] = await Promise.all([
+      WorkspaceMember.find({ workspace: workspaceId, status: 'Active' })
+        .populate('user', 'fullName email title profilePicture')
+        .lean(),
+      Project.find(projectFilter)
+        .populate('manager', 'fullName email title')
+        .populate('members', 'fullName email title')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Task.find(taskFilter)
+        .populate('assignedTo', 'fullName email title')
+        .populate('createdBy', 'fullName email')
+        .sort({ createdAt: -1 })
+        .lean(),
+      ActivityLog.find({ workspace: workspaceId })
+        .populate('actor', 'fullName email')
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
+    ]);
+
+    const taskIds = tasks.map((t) => t._id);
+    const comments = await Comment.find({ task: { $in: taskIds } })
+      .populate('user', 'fullName email')
+      .sort({ createdAt: 1 })
+      .lean();
+
+    const commentsByTask = {};
+    for (const c of comments) {
+      const tid = c.task.toString();
+      if (!commentsByTask[tid]) commentsByTask[tid] = [];
+      commentsByTask[tid].push(c);
+    }
+
+    const tasksByProject = {};
+    for (const t of tasks) {
+      const pid = t.project.toString();
+      if (!tasksByProject[pid]) tasksByProject[pid] = [];
+      tasksByProject[pid].push({
+        ...t,
+        comments: commentsByTask[t._id.toString()] || [],
+      });
+    }
+
+    const nestedProjects = projects.map((p) => ({
+      ...p,
+      tasks: tasksByProject[p._id.toString()] || [],
+    }));
+
+    return successResponse(res, 200, 'Nested workspace data retrieved', {
+      workspace: {
+        _id: req.workspace._id,
+        name: req.workspace.name,
+        description: req.workspace.description,
+        status: req.workspace.status,
+        yourRole: req.memberRole,
+      },
+      summary: {
+        totalMembers: members.length,
+        totalProjects: projects.length,
+        totalTasks: tasks.length,
+        totalComments: comments.length,
+      },
+      members,
+      projects: nestedProjects,
+      recentActivities,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getDashboardOverview,
   getTaskStatistics,
   getProjectStatistics,
+  getNestedWorkspaceData,
 };
 
